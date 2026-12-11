@@ -14,6 +14,7 @@ from .exceptions import (
     FileReadError,
     InvalidDataError,
     InvalidHeaderError,
+    PackError,
     ParserError,
     SearchError,
     TableParseError,
@@ -32,6 +33,7 @@ from .models import (
     ValidationResult,
     XPathResult,
 )
+from .packs import CommandSpec, Pack, PackRegistry, Segment
 from .parser import Parser
 from .protocols import Parsable, Readable, Searchable, Splittable, Validatable
 from .reader import Reader
@@ -54,6 +56,10 @@ __all__ = [
     "Search",
     "ShowSplit",
     "XPath",
+    "PackRegistry",
+    "Pack",
+    "CommandSpec",
+    "Segment",
     # Exceptions
     "ParserError",
     "InvalidDataError",
@@ -64,6 +70,7 @@ __all__ = [
     "FileReadError",
     "SearchError",
     "ValidationError",
+    "PackError",
     # Models
     "ParseResult",
     "TreeParseResult",
@@ -106,7 +113,7 @@ def setup_logging(level: int = logging.INFO, log_file: Optional[str] = None) -> 
         format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
         handlers=handlers,
     )
-    logging.info(f"Logging initialized at {datetime.now()}")
+    logging.debug(f"Logging initialized at {datetime.now()}")
 
 
 # Initialize default logging

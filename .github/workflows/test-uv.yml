@@ -33,6 +33,15 @@ jobs:
     - name: Run tests with coverage
       run: uv run pytest --cov=shconfparser --cov-report=xml --cov-report=term
 
+    - name: Validate packs (load + run every pack's examples)
+      run: uv run shconfparser pack validate
+
+    - name: Changed packs must bump their version
+      if: github.event_name == 'pull_request'
+      run: |
+        git fetch --no-tags --depth=1 origin ${{ github.base_ref }}
+        python scripts/check_pack_versions.py origin/${{ github.base_ref }}
+
     - name: Upload coverage to Codecov
       uses: codecov/codecov-action@v4
       with:
@@ -40,6 +49,25 @@ jobs:
         flags: unittests
         name: codecov-umbrella
         fail_ci_if_error: false
+
+  cross-os:
+    # CLI colour rules and pack paths differ per OS; run the suite on each.
+    strategy:
+      fail-fast: false
+      matrix:
+        # os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest]
+        python: ["3.9", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+    - uses: actions/checkout@v4
+    - uses: astral-sh/setup-uv@v4
+      with:
+        python-version: ${{ matrix.python }}
+    - run: uv sync --group dev
+    - run: uv run --with pyyaml pytest -q
+    - run: uv run shconfparser pack validate
+    - run: uv run shconfparser parse data/shcommands.txt --color always
 
   build:
     runs-on: ubuntu-latest

@@ -1,0 +1,4 @@
+name: cisco/asa
+version: 1.0.0
+summary: Cisco ASA firewall. Extends cisco/ios with ASA interface commands and config cleanup.
+depends: [core, cisco/ios]

@@ -105,7 +105,10 @@ class TableParser:
         Returns:
             Empty dictionary for next row
         """
-        if len(line) < column_indexes[-1]:
+        # A short single-token line is a first-column value that wrapped onto its
+        # own line (e.g. a long CDP Device ID); carry it into the next row.
+        # A short line with several values is a normal row whose last column is empty.
+        if len(line) < column_indexes[-1] and len(line.split()) == 1:
             data[header_names[0]] = line.strip()
             return data
 

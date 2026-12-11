@@ -1,0 +1,4 @@
+name: cisco/ios-xr
+version: 1.0.0
+summary: Cisco IOS-XR (ASR 9000, NCS, 8000). Extends cisco/ios with XR prompts, ipv4 commands and timestamps.
+depends: [core, cisco/ios]

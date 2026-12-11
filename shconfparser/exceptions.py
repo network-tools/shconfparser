@@ -66,3 +66,7 @@ class ValidationError(ParserError):
     """Raised when data validation fails."""
 
     pass
+
+
+class PackError(ParserError):
+    """Raised when a pack is missing, invalid or fails to load."""

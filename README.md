@@ -20,7 +20,9 @@
 ## Introduction
 
 Show configuration parser (shconfparser) is a Python library for parsing network device configurations. 
-This library examines the config and breaks it into a set of parent and clild relationships.
+This library examines the config and breaks it into a set of parent and child relationships.
+
+shconfparser implements **Template-Free Parsing (TFP)**: it turns raw network CLI output into trees, tables, and JSON **without regex templates**. It reads the structure the device already prints: indentation for configs, header column positions for tables, and the CLI prompt to split combined captures. Tree building is a single O(n) pass. See [docs/ALGORITHM.md](docs/ALGORITHM.md) for the algorithm, complexity, benchmarks, and a comparison with TextFSM, TTP, and ciscoconfparse.
 
 shconfparser is a vendor independent library where you can parse the following formats:
 
@@ -46,6 +48,7 @@ Table Structure
 ## Key Features
 
 ✨ **Zero Dependencies** - Uses only Python standard library  
+🧩 **Template-Free Parsing (TFP)** - No TextFSM/TTP templates; O(n) single-pass tree builder ([algorithm](docs/ALGORITHM.md))  
 ⚡ **Fast** - Modern tooling with uv package manager support  
 🔒 **Type Safe** - Full type hints and py.typed marker  
 🎯 **Vendor Independent** - Works with any network device configuration  
@@ -67,6 +70,55 @@ pip install shconfparser
 curl -LsSf https://astral.sh/uv/install.sh | sh
 uv pip install shconfparser
 ```
+
+### Command line
+
+Installing the package adds a `shconfparser` command. You can also run it without installing, with `uvx shconfparser`. Every command explains itself and shows examples with `--help`. Output is coloured on a terminal and plain when piped or when you use `--json`.
+
+| Command | What it does |
+|---|---|
+| `parse FILE` | Detects the OS, splits a capture and parses every command into one JSON/YAML object |
+| `split FILE` | Lists the commands in a capture, how each will be parsed (tree, table or data) and its line count |
+| `tree FILE` | Parses a config (`show running-config`) into a tree |
+| `table FILE` | Parses column output (`show cdp neighbors`) into rows; headers come from the OS pack or `--headers` |
+| `data FILE` | Returns unstructured output (`show version`) as a list of lines |
+| `query FILE XPATH` | Runs an XPath query on a config |
+| `detect FILE` | Shows which OS pack matches a capture |
+| `pack list\|show\|validate\|new` | Lists, inspects, checks or creates OS packs |
+
+```bash
+shconfparser parse data/shcommands.txt -o yaml           # OS detected automatically
+shconfparser parse nexus.txt --os cisco/nx-os
+shconfparser split data/shcommands.txt
+shconfparser table data/shcommands.txt --command cdp_neighbors
+shconfparser tree data/shrun.txt --style legacy
+shconfparser query data/shrun.txt '/interface/*/duplex' --context partial
+ssh r1 'show run' | shconfparser tree -                  # read from stdin
+shconfparser pack list
+shconfparser parse --help
+```
+
+Use `--command NAME` to pick one command out of a multi-command capture. To see the names, run `shconfparser split FILE`.
+
+### OS packs
+
+An OS pack tells shconfparser how a network OS prints its output: what the prompt looks like, what each command is called, and how its output is shaped (a tree, a table with these headers, or plain lines). Built-in packs: `core` (any vendor), `cisco/ios`, `cisco/ios-xe`, `cisco/nx-os`, `cisco/ios-xr` and `cisco/asa`. Each Cisco pack extends `cisco/ios` and lists only what differs. Command names are the same across OSes, so `ip_interface_brief` works on IOS, IOS-XR (`show ipv4 int brief`) and ASA (`show interface ip brief`).
+
+```python
+from shconfparser import Parser
+
+p = Parser(output_format='json')
+lines = p.read('capture.txt')
+data = p.parse_all(lines)                 # or parse_all(lines, os='cisco/nx-os')
+data['cdp_neighbors'][0]['Device ID']     # 'R2'
+p.detect_os(lines)                        # 'cisco/ios'
+```
+
+To add your own OS, run `shconfparser pack new acme/os --out ./my-packs`, fill it in, then use it with `--pack-dir ./my-packs` (or `SHCONFPARSER_PACKS`). See [docs/PACKS.md](docs/PACKS.md) for the full format.
+
+Colour: by default (`--color auto`) output is coloured only on a terminal. `--color always` or `--color never` overrides that, and `--no-color` is the same as `--color never`. The `NO_COLOR` and `FORCE_COLOR` environment variables are respected.
+
+Exit codes: `0` success, `1` nothing found (or a pack's examples failed), `2` bad usage or input.
 
 ### Basic Usage
 

@@ -1,0 +1,42 @@
+schema: shconfparser/v1
+id: cisco/ios-xe
+summary: Cisco IOS-XE. Inherits every IOS command; adds install and platform commands.
+extends: cisco/ios
+detect:
+  - 'Cisco IOS[ -]XE Software'
+  - 'IOS-XE'
+
+commands:
+  - { name: install_summary, match: '^{show} install sum' }
+  - { name: platform, match: '^{show} platform( |$)' }
+
+examples:
+  - detect: cisco/ios-xe
+    input: |
+      cat9k#show version
+      Cisco IOS XE Software, Version 17.09.04a
+      Cisco IOS Software [Cupertino], Catalyst L3 Switch Software (CAT9K_IOSXE), Version 17.9.4a
+      cat9k#show ip interface brief
+      Interface              IP-Address      OK? Method Status                Protocol
+      Vlan1                  unassigned      YES NVRAM  administratively down down
+      GigabitEthernet1/0/1   10.1.1.1        YES manual up                    up
+      cat9k#show install summary
+      [ Chassis 1/R0 ] Installed Package(s) Information:
+      cat9k#show running-config
+      Building configuration...
+
+      Current configuration : 2048 bytes
+      !
+      version 17.9
+      hostname cat9k
+      !
+      interface GigabitEthernet1/0/1
+       no switchport
+       ip address 10.1.1.1 255.255.255.0
+      !
+      end
+    expect:
+      version: { type: data, count: 2 }
+      ip_interface_brief: { type: table, count: 2, first: { Interface: Vlan1, Status: administratively down } }
+      install_summary: { type: data, count: 1 }
+      running: { type: tree, keys: [hostname cat9k, interface GigabitEthernet1/0/1] }

@@ -12,6 +12,7 @@ import sys
 from collections import OrderedDict
 from typing import Any, Dict, List, Optional
 
+from . import packs
 from .models import (
     TableData,
     TableParseResult,
@@ -269,6 +270,9 @@ class Parser:
     ) -> Optional[OrderedDict[str, List[str]]]:
         """Split show command output into separate commands.
 
+        This is the legacy splitter (fixed command table, keeps the prompt
+        line). For OS-aware splitting and parsing use :meth:`parse_all`.
+
         Args:
             lines: Combined output lines
             pattern: Regex pattern to identify commands
@@ -278,6 +282,55 @@ class Parser:
         """
         self.s = ShowSplit()  # For backward compatibility
         return self.s.split(lines, pattern)
+
+    def detect_os(self, lines: List[str], pack_dirs: Optional[List[str]] = None) -> str:
+        """Guess the OS pack for a capture, e.g. 'cisco/ios-xe'. Returns 'core' if unknown.
+
+        Example:
+            >>> Parser().detect_os(Parser().read('capture.txt'))
+            'cisco/ios'
+        """
+        return packs.registry(pack_dirs).detect(lines)[0].name
+
+    def parse_all(
+        self,
+        lines: List[str],
+        os: Optional[str] = "auto",
+        pack_dirs: Optional[List[str]] = None,
+        prompt: Optional[str] = None,
+    ) -> "OrderedDict[str, Any]":
+        """Split a capture with an OS pack and parse every command in it.
+
+        Each command is parsed the way its pack says: ``tree`` (in this
+        parser's output_format), ``table`` (list of row dicts, using the
+        pack's headers) or ``data`` (list of lines). Commands the pack does
+        not know are named from their text and returned as lines.
+
+        Args:
+            lines: Capture lines (output of several show commands)
+            os: Pack name such as 'cisco/nx-os', or 'auto' to detect (default)
+            pack_dirs: Extra folders with your own packs
+            prompt: Regex overriding the pack's prompt (named groups host, cmd)
+
+        Returns:
+            OrderedDict mapping command name to parsed output
+
+        Raises:
+            PackError: If the named pack does not exist or failed to load
+
+        Example:
+            >>> p = Parser(output_format='json')
+            >>> data = p.parse_all(p.read('capture.txt'))
+            >>> data['cdp_neighbors'][0]['Device ID']
+            'R2'
+        """
+        reg = packs.registry(pack_dirs)
+        pack = reg.resolve(os, lines)
+        self.logger.debug("parse_all: using pack %s", pack.name)
+        result: OrderedDict[str, Any] = OrderedDict()
+        for name, segment in reg.split(lines, pack, prompt).items():
+            result[name] = reg.parse_segment(segment, self)
+        return result
 
     def read(self, path: str) -> Optional[List[str]]:
         """Read file contents.

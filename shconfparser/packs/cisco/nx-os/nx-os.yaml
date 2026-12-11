@@ -1,0 +1,55 @@
+schema: shconfparser/v1
+id: cisco/nx-os
+summary: Cisco NX-OS. Same command names as IOS, with NX-OS column headers.
+extends: cisco/ios
+detect:
+  - 'Cisco Nexus Operating System'
+  - 'NX-OS'
+
+commands:
+  - name: cdp_neighbors
+    headers: [Device-ID, Local Intrfce, Hldtme, Capability, Platform, Port ID]
+  - name: ip_interface_brief
+    headers: [Interface, IP Address, Interface Status]
+  - name: mac_address_table
+    type: data
+    summary: the NX-OS layout has a legend and flag columns; kept as lines
+
+examples:
+  - detect: cisco/nx-os
+    input: |
+      n9k#show version
+      Cisco Nexus Operating System (NX-OS) Software
+      NXOS: version 10.2(5)
+      n9k#show cdp neighbors
+      Capability Codes: R - Router, T - Trans-Bridge, B - Source-Route-Bridge
+                        S - Switch, H - Host, I - IGMP, r - Repeater,
+                        V - VoIP-Phone, D - Remotely-Managed-Device,
+                        s - Supports-STP-Dispute
+
+      Device-ID          Local Intrfce  Hldtme Capability  Platform      Port ID
+      n9k-2(FDO1234567)  Eth1/49        179    R S I s     N9K-C93180YC- Eth1/49
+      core-switch-number-one.example.com(FOX1)
+                         Eth1/50        150    R S I s     N9K-C9396PX   Eth1/1
+
+      Total entries displayed: 2
+      n9k#show ip interface brief
+      IP Interface Status for VRF "default"(1)
+      Interface            IP Address      Interface Status
+      Vlan10               10.1.10.1       protocol-up/link-up/admin-up
+      Eth1/1               10.0.0.1        protocol-up/link-up/admin-up
+      n9k#show running-config
+      !Command: show running-config
+      !Running configuration last done at: Mon Jan  1 00:00:00 2026
+      !Time: Mon Jan  1 00:00:00 2026
+
+      version 10.2(5) Bios:version 05.47
+      hostname n9k
+      feature lacp
+      interface Ethernet1/1
+        no switchport
+        ip address 10.0.0.1/30
+    expect:
+      cdp_neighbors: { type: table, count: 2, first: { Device-ID: n9k-2(FDO1234567), Port ID: Eth1/49 } }
+      ip_interface_brief: { type: table, count: 2, first: { Interface: Vlan10, IP Address: 10.1.10.1 } }
+      running: { type: tree, keys: [hostname n9k, feature lacp, interface Ethernet1/1] }

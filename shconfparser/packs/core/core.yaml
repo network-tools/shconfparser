@@ -1,0 +1,76 @@
+schema: shconfparser/v1
+id: core
+summary: Vendor-neutral defaults. Names match the pre-pack ShowSplit names, so existing code keeps working.
+
+# host, then an optional mode like (config-if), then # or >, then the command.
+# Matches R1#, R1(config)#, RP/0/RSP0/CPU0:R1#, asa/pri/act#, user@router>.
+prompt: '^(?P<host>[A-Za-z0-9_.:/@\[\]-]+)(?:\([^)]*\))?[#>]\s*(?P<cmd>.*)$'
+
+# '{show}' matches any abbreviation of show or display (sh, sho, show, dis, display).
+# The first match wins, so specific patterns come before general ones.
+commands:
+  - { name: cdp_neighbors_detail, match: '^{show} cdp nei\w* det' }
+  - { name: cdp_neighbors, match: '^{show} cdp nei' }
+  - { name: ip_interface_brief, match: '^{show} ip int\w* br' }
+  - { name: ip_route, match: '^{show} ip route' }
+  - { name: ip_arp, match: '^{show} ip arp' }
+  - { name: ip_protocols, match: '^{show} ip pro' }
+  - { name: interface_summary, match: '^{show} int\w* sum' }
+  - { name: interface_description, match: '^{show} int\w* des' }
+  - { name: interface_status, match: '^{show} int\w* stat' }
+  - { name: interfaces_transceiver_properties, match: '^{show} int\w* tran' }
+  - { name: interfaces_capabilities, match: '^{show} int\w* cap' }
+  - { name: interfaces_vlan_brief, match: '^{show} int\w* vlan-interface br' }
+  - { name: interfaces_brief, match: '^{show} int\w* br' }
+  - { name: interfaces, match: '^{show} int\w*( |$)' }
+  - { name: switch_detail, match: '^{show} switch det' }
+  - { name: switch_service_modules, match: '^{show} switch service' }
+  - { name: switch, match: '^{show} switch' }
+  - { name: stack_all, match: '^{show} stack all' }
+  - name: running
+    match: '^{show} run'
+    type: tree
+    summary: running configuration
+    skip: ['^Building configuration', '^Current configuration', '^\s*!']
+  - name: startup
+    match: '^{show} start'
+    type: tree
+    summary: startup configuration
+    skip: ['^Using \d+ out of', '^\s*!']
+  - { name: version, match: '^{show} ver' }
+  - { name: license, match: '^{show} lic' }
+  - { name: inventory, match: '^{show} inv' }
+  - { name: vlan_port_all_detail, match: '^{show} vlan port all det' }
+  - { name: vlan, match: '^{show} vlan' }
+  - { name: module, match: '^{show} module' }
+  - { name: mac_address_table, match: '^{show} mac[ -]add' }
+  - { name: power_inline, match: '^{show} power inline' }
+  - { name: flash, match: '^{show} flash' }
+  - { name: port_trunk, match: '^{show} port trunk' }
+  - { name: current_config, match: '^{show} current-conf', type: tree, skip: ['^\s*#\s*$'] }
+  - { name: stp_root, match: '^{show} stp root' }
+  - { name: device, match: '^{show} device' }
+  - { name: ssh_server_status, match: '^{show} ssh server status' }
+  - { name: lldp_neighbor_list, match: '^{show} lldp neighbor-information list' }
+  - { name: dir_all, match: '^{show} dir /all' }
+  - { name: etherchannel_summary, match: '^{show} etherc\w* su' }
+
+examples:
+  - input: |
+      sw1#show running-config
+      Building configuration...
+
+      Current configuration : 120 bytes
+      !
+      hostname sw1
+      !
+      interface eth0
+       description uplink
+      !
+      end
+      sw1#show something new
+      line one
+      sw1#
+    expect:
+      running: { type: tree, count: 2, keys: [hostname sw1, interface eth0] }
+      something_new: { type: data, count: 1, first: line one }

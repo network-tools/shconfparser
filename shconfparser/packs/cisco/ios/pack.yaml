@@ -1,0 +1,4 @@
+name: cisco/ios
+version: 1.0.0
+summary: Cisco IOS (classic). Table headers for common show commands.
+depends: [core]

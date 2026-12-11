@@ -41,6 +41,9 @@ classifiers = [
     "Typing :: Typed",
 ]
 
+[project.scripts]
+shconfparser = "shconfparser.cli:main"
+
 [project.urls]
 Homepage = "https://github.com/network-tools/shconfparser"
 Documentation = "https://github.com/network-tools/shconfparser#readme"

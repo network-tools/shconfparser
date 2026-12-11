@@ -1,0 +1,4 @@
+name: cisco/ios-xe
+version: 1.0.0
+summary: Cisco IOS-XE (Catalyst 9000, ISR 4000, ASR 1000, Catalyst 8000). Extends cisco/ios.
+depends: [core, cisco/ios]
