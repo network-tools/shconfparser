@@ -1,0 +1,45 @@
+schema: shconfparser/v1
+id: cisco/asa
+summary: Cisco ASA. 'show interface ip brief' uses the IOS name ip_interface_brief.
+extends: cisco/ios
+detect:
+  - 'Cisco Adaptive Security Appliance Software'
+  - '^ASA Version'
+
+commands:
+  - name: nameif
+    match: '^{show} nameif'
+    type: table
+    headers: [Interface, Name, Security]
+  - name: ip_interface_brief
+    match: '^{show} int\w* ip br'
+  - name: running
+    skip: ['^:', '^\s*!']
+
+examples:
+  - detect: cisco/asa
+    input: |
+      fw1# show version
+      Cisco Adaptive Security Appliance Software Version 9.16(4)
+      fw1# show interface ip brief
+      Interface                  IP-Address      OK? Method Status                Protocol
+      GigabitEthernet0/0         203.0.113.2     YES CONFIG up                    up
+      Management0/0              192.168.1.1     YES CONFIG up                    up
+      fw1# show nameif
+      Interface                Name                     Security
+      GigabitEthernet0/0       outside                    0
+      Management0/0            management               100
+      fw1# show running-config
+      : Saved
+      :
+      : Serial Number: 9A1234567
+      ASA Version 9.16(4)
+      !
+      hostname fw1
+      interface GigabitEthernet0/0
+       nameif outside
+       security-level 0
+    expect:
+      ip_interface_brief: { type: table, count: 2, first: { Interface: GigabitEthernet0/0, IP-Address: 203.0.113.2 } }
+      nameif: { type: table, count: 2, first: { Name: outside, Security: '0' } }
+      running: { type: tree, keys: [ASA Version 9.16(4), hostname fw1, interface GigabitEthernet0/0] }

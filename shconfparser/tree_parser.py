@@ -44,38 +44,42 @@ class TreeParser:
         expanded_line = line.expandtabs(4)
         return len(expanded_line) - len(expanded_line.lstrip())
 
-    def _convert_to_dict(self, tree: List[Dict[str, Any]], level: int = 0) -> TreeData:
-        """Convert hierarchical tree structure to nested dictionary.
+    def _convert_to_dict(self, tree: List[Dict[str, Any]]) -> TreeData:
+        """Build the nested tree in one pass (TFP indent-stack step, O(n)).
+
+        Keeps a stack of open parents as (indent, dict) pairs. For each line:
+        pop parents whose indent is >= the line's indent, attach the line to
+        the parent left on top, and push the line as a new parent if the next
+        line is indented deeper. See docs/ALGORITHM.md.
+
+        A dedent to an indent that matches no open parent attaches the line
+        to the nearest shallower parent, so no line is dropped.
 
         Args:
             tree: List of nodes with 'key' and 'level' attributes
-            level: Current indentation level
 
         Returns:
             Nested OrderedDict representing the hierarchy
         """
-        temp_dict: TreeData = OrderedDict()
+        root: TreeData = OrderedDict()
+        stack: List[Any] = [(-1, root)]
+        last = len(tree) - 1
+
         for i, node in enumerate(tree):
-            try:
-                next_node = tree[i + 1]
-            except IndexError:
-                next_node = {"level": -1}
+            level = node["level"]
+            while stack[-1][0] >= level:
+                stack.pop()
+            parent = stack[-1][1]
 
-            if node["level"] > level:
-                continue
-            if node["level"] < level:
-                return temp_dict
-
-            if next_node["level"] == level:
-                temp_dict[node["key"]] = ""
-            elif next_node["level"] > level:
-                temp_dict[node["key"]] = self._convert_to_dict(
-                    tree[i + 1 :], level=next_node["level"]
-                )
+            next_level = tree[i + 1]["level"] if i < last else -1
+            if next_level > level:
+                child: TreeData = OrderedDict()
+                parent[node["key"]] = child
+                stack.append((level, child))
             else:
-                temp_dict[node["key"]] = ""
-                return temp_dict
-        return temp_dict
+                parent[node["key"]] = ""
+
+        return root
 
     def _calculate_depth(self, tree: TreeData, current_depth: int = 0) -> int:
         """Calculate maximum depth of tree structure.

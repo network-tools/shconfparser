@@ -1,0 +1,85 @@
+schema: shconfparser/v1
+id: cisco/ios
+summary: Cisco IOS. Adds table headers to core's commands; IOS-XE, NX-OS, IOS-XR and ASA extend it.
+extends: core
+detect:
+  - 'Cisco IOS Software'
+  - 'IOS \(tm\)'
+  - 'Cisco Internetwork Operating System Software'
+
+commands:
+  # new commands (tried before inherited ones)
+  - { name: lldp_neighbors_detail, match: '^{show} lldp nei\w* det' }
+  - name: lldp_neighbors
+    match: '^{show} lldp nei'
+    type: table
+    headers: [Device ID, Local Intf, Hold-time, Capability, Port ID]
+
+  # overrides of core commands: same name, adds type and headers
+  - name: cdp_neighbors
+    type: table
+    headers: [Device ID, Local Intrfce, Holdtme, Capability, Platform, Port ID]
+  - name: ip_interface_brief
+    type: table
+    headers: [Interface, IP-Address, 'OK?', Method, Status, Protocol]
+  - name: interface_description
+    type: table
+    headers: [Interface, Status, Protocol, Description]
+  - name: ip_arp
+    type: table
+    headers: [Protocol, Address, Age (min), Hardware Addr, Type, Interface]
+  - name: mac_address_table
+    type: table
+    headers: [Vlan, Mac Address, Type, Ports]
+    end: 'Total Mac Addresses'
+
+examples:
+  - detect: cisco/ios
+    input: |
+      R1#sh ver
+      Cisco IOS Software, 3700 Software (C3725-ADVENTERPRISEK9-M), Version 12.4(25d), RELEASE SOFTWARE (fc1)
+      ROM: ROMMON Emulation Microcode
+      R1#sh cdp nei
+      Capability Codes: R - Router, T - Trans Bridge, B - Source Route Bridge
+                        S - Switch, H - Host, I - IGMP, r - Repeater
+
+      Device ID        Local Intrfce     Holdtme    Capability  Platform  Port ID
+      R2               Fas 0/0            154        R S I      3725      Fas 0/0
+      R1#
+      R1#sh ip int bri
+      Interface                  IP-Address      OK? Method Status                Protocol
+      FastEthernet0/0            1.1.1.1         YES manual up                    up
+      FastEthernet0/1            unassigned      YES unset  administratively down down
+      R1#sh mac address-table
+                Mac Address Table
+      -------------------------------------------
+
+      Vlan    Mac Address       Type        Ports
+      ----    -----------       --------    -----
+         1    0050.7966.6800    DYNAMIC     Gi0/1
+        10    0050.7966.6801    STATIC      Gi0/2
+      Total Mac Addresses for this criterion: 2
+      R1#show ip arp
+      Protocol  Address          Age (min)  Hardware Addr   Type   Interface
+      Internet  10.0.0.1                -   0050.7966.6800  ARPA   GigabitEthernet0/0
+      Internet  10.0.0.2               12   0050.7966.6801  ARPA   GigabitEthernet0/0
+      R1#show lldp neighbors
+      Capability codes:
+          (R) Router, (B) Bridge, (T) Telephone, (C) DOCSIS Cable Device
+
+      Device ID           Local Intf     Hold-time  Capability      Port ID
+      R2                  Gi0/0          120        R               Gi0/1
+
+      Total entries displayed: 1
+      R1#show interfaces description
+      Interface                      Status         Protocol Description
+      Gi0/0                          up             up       uplink to core
+      Gi0/1                          admin down     down
+    expect:
+      version: { type: data, count: 2 }
+      cdp_neighbors: { type: table, count: 1, first: { Device ID: R2, Local Intrfce: Fas 0/0, Capability: R S I, Port ID: Fas 0/0 } }
+      ip_interface_brief: { type: table, count: 2, first: { Interface: FastEthernet0/0, IP-Address: 1.1.1.1, Status: up } }
+      mac_address_table: { type: table, count: 2, first: { Vlan: '1', Mac Address: 0050.7966.6800, Ports: Gi0/1 } }
+      ip_arp: { type: table, count: 2, first: { Address: 10.0.0.1, Age (min): '-', Interface: GigabitEthernet0/0 } }
+      lldp_neighbors: { type: table, count: 1, first: { Device ID: R2, Port ID: Gi0/1 } }
+      interface_description: { type: table, count: 2, first: { Interface: Gi0/0, Description: uplink to core } }

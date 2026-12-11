@@ -1,0 +1,4 @@
+name: core
+version: 1.0.0
+summary: Vendor-neutral prompt, generic command names and config trees. Every other pack extends it.
+depends: []

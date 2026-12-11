@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- 🧩 **OS packs** - YAML files that describe one network OS each: the prompt, command names, and each command's shape (tree, table with headers, or data). Built-in packs: `core`, `cisco/ios`, `cisco/ios-xe`, `cisco/nx-os`, `cisco/ios-xr` and `cisco/asa`. Packs can `extend` other packs, OS detection is automatic, examples are run in CI, and changed packs must bump their version. You can add your own with `--pack-dir` or `SHCONFPARSER_PACKS`. See `docs/PACKS.md`.
+- 🆕 **`Parser.parse_all(lines, os='auto')`** splits a capture with an OS pack and parses every command. **`Parser.detect_os(lines)`** returns the matching pack name. New exports: `PackRegistry`, `Pack`, `CommandSpec`, `Segment` and `PackError`.
+- 🖥️ **CLI pack commands** - `detect`, and `pack list|show|validate|new`. `parse`, `split` and `table` take `--os` and read table headers from the pack.
+- 🖥️ **`shconfparser` command line** - Six commands: `split`, `parse`, `tree`, `table`, `data` and `query`. Each has a description, grouped options with their defaults, and examples in its `--help`. Output is coloured on a terminal and plain for pipes, `--json`, `NO_COLOR`, and Windows consoles without VT support. `--color` and `--no-color` work before or after the command. Can also run as `python -m shconfparser`.
+- 📐 **Template-Free Parsing (TFP)** - Named and documented the parsing algorithm in `docs/ALGORITHM.md` (pipeline, pseudocode, complexity, benchmark, comparison with TextFSM, TTP, and ciscoconfparse)
+
+### Changed
+- ⚡ **Tree builder is now O(n)** - `TreeParser._convert_to_dict` uses a single-pass indent stack in place of recursive list slicing (O(n²)). It is about 54× faster on 70k-line configs and produces identical output on well-formed input (differential-tested).
+
+### Fixed
+- 🐛 A table row whose last column was empty (for example an interface with no description) was taken for a wrapped first-column value and merged into the next row. Only a single-value short line is treated as wrapped now.
+- 🐛 Lines that dedent to an indent matching no open parent were silently dropped. They now attach to the nearest shallower parent.
+- 🐛 Output whose first line is indented returned an empty tree. It now parses.
+
 ## [3.1.1] - 2026-01-01
 
 ### Fixed

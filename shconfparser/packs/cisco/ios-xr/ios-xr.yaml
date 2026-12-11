@@ -1,0 +1,36 @@
+schema: shconfparser/v1
+id: cisco/ios-xr
+summary: Cisco IOS-XR. 'show ipv4 interface brief' uses the same name as IOS, so scripts work across both.
+extends: cisco/ios
+detect:
+  - 'Cisco IOS XR Software'
+  - '^RP/\d+/\w+/CPU\d+:'
+
+commands:
+  - name: ip_interface_brief
+    match: '^{show} ipv?4? int\w* br'
+    headers: [Interface, IP-Address, Status, Protocol, Vrf-Name]
+  - name: running
+    skip: ['^Building configuration', '^\s*!', '^\w{3} \w{3} +\d+ \d\d:\d\d:\d\d']
+
+examples:
+  - detect: cisco/ios-xr
+    input: |
+      RP/0/RSP0/CPU0:pe1#show ipv4 interface brief
+      Mon Jan  1 00:00:00.000 UTC
+
+      Interface                      IP-Address      Status          Protocol Vrf-Name
+      Loopback0                      10.0.0.1        Up              Up       default
+      GigabitEthernet0/0/0/0         10.1.1.1        Up              Up       default
+      RP/0/RSP0/CPU0:pe1#show running-config
+      Mon Jan  1 00:00:01.000 UTC
+      Building configuration...
+      !! IOS XR Configuration 7.3.2
+      hostname pe1
+      interface Loopback0
+       ipv4 address 10.0.0.1 255.255.255.255
+      !
+      end
+    expect:
+      ip_interface_brief: { type: table, count: 2, first: { Interface: Loopback0, Vrf-Name: default } }
+      running: { type: tree, count: 2, keys: [hostname pe1, interface Loopback0] }

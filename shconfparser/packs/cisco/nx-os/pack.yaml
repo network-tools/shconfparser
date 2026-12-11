@@ -1,0 +1,4 @@
+name: cisco/nx-os
+version: 1.0.0
+summary: Cisco NX-OS (Nexus 3000/5000/7000/9000). Extends cisco/ios with NX-OS table headers.
+depends: [core, cisco/ios]
