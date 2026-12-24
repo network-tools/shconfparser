@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 🐛 A table row whose last column was empty (for example an interface with no description) was taken for a wrapped first-column value and merged into the next row. Only a single-value short line is treated as wrapped now.
 - 🐛 Lines that dedent to an indent matching no open parent were silently dropped. They now attach to the nearest shallower parent.
 - 🐛 Output whose first line is indented returned an empty tree. It now parses.
+- 🐛 `search_in_table` and `search_all_in_table` raised a `KeyError` when a row had no value in the searched column.
 
 ## [3.1.1] - 2026-01-01
 
