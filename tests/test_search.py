@@ -57,3 +57,12 @@ class TestParser:
         assert type(m) is list
         assert "Interface" in m[0]
         assert m[0]["Interface"] == "FastEthernet0/0"
+
+    def test_search_in_table_with_empty_cell(self):
+        p = Parser()
+        lines = ["Port      Status    Name", "Gi0/1     up", "Gi0/2     down      uplink"]
+        table = p.parse_table(lines, ["Port", "Status", "Name"])
+
+        assert p.search.search_in_table("uplink", table, "Name") == table[1]
+        assert p.search.search_all_in_table("uplink", table, "Name") == [table[1]]
+        assert p.search.search_all_in_table("$", table, "Name") == [table[0]]

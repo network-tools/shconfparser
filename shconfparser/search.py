@@ -157,7 +157,8 @@ class Search:
         Args:
             pattern: Regex pattern to search for
             data: Table data (list of dicts) to search
-            header_column: Column name to search in
+            header_column: Column name to search in. Rows with an empty cell
+                in this column have no such key and are searched as "".
 
         Returns:
             First matching row dict, or None if not found
@@ -167,7 +168,7 @@ class Search:
 
         p = self.get_pattern(pattern)
         for each_row in data:
-            if p.match(each_row[header_column]):
+            if p.match(each_row.get(header_column, "")):
                 return each_row
         return None
 
@@ -182,7 +183,8 @@ class Search:
         Args:
             pattern: Regex pattern to search for
             data: Table data (list of dicts) to search
-            header_column: Column name to search in
+            header_column: Column name to search in. Rows with an empty cell
+                in this column have no such key and are searched as "".
 
         Returns:
             List of matching row dicts, or None if no matches
@@ -193,6 +195,6 @@ class Search:
         p = self.get_pattern(pattern)
         match: TableData = []
         for each_row in data:
-            if p.match(each_row[header_column]):
+            if p.match(each_row.get(header_column, "")):
                 match.append(each_row)
         return match if len(match) else None
