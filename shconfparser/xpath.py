@@ -241,10 +241,9 @@ class XPath:
         Returns:
             List of (segment, predicate) tuples
         """
-        segments = []
+        segments: List[Tuple[str, Optional[str]]] = []
         predicate_pattern = r"([^/\[]+)\[([^\]]+)\]"
 
-        parts = []
         current_pos = 0
 
         while current_pos < len(path):
@@ -253,7 +252,7 @@ class XPath:
             if match:
                 before = path[current_pos : current_pos + match.start()]
                 if before:
-                    parts.extend([p for p in before.split("/") if p])
+                    segments.extend((p, None) for p in before.split("/") if p)
 
                 segment = match.group(1)
                 predicate = match.group(2)
@@ -265,12 +264,8 @@ class XPath:
                     current_pos += 1
             else:
                 remaining = path[current_pos:]
-                parts.extend([p for p in remaining.split("/") if p])
+                segments.extend((p, None) for p in remaining.split("/") if p)
                 break
-
-        for part in parts:
-            if part:
-                segments.append((part, None))
 
         return segments
 
@@ -301,9 +296,9 @@ class XPath:
 
         # Handle wildcards
         if "*" in current_segment:
-            pattern = current_segment.replace("*", ".*")
+            pattern = re.escape(current_segment).replace(r"\*", ".*")
             for key, value in tree.items():
-                if re.match(pattern, str(key), re.IGNORECASE):
+                if re.fullmatch(pattern, str(key), re.IGNORECASE):
                     new_path = current_path + [key]
                     if remaining_segments:
                         if isinstance(value, dict):
@@ -320,9 +315,9 @@ class XPath:
             # Handle predicate: /interface[FastEthernet0/0]
             if current_segment in tree and isinstance(tree[current_segment], dict):
                 container = tree[current_segment]
-                predicate_pattern = predicate.replace("*", ".*")
+                predicate_pattern = re.escape(predicate).replace(r"\*", ".*")
                 for key, value in container.items():
-                    if re.match(predicate_pattern, str(key), re.IGNORECASE):
+                    if re.fullmatch(predicate_pattern, str(key), re.IGNORECASE):
                         new_path = current_path + [current_segment, key]
                         if remaining_segments:
                             if isinstance(value, dict):

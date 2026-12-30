@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - ⚡ **Tree builder is now O(n)** - `TreeParser._convert_to_dict` uses a single-pass indent stack in place of recursive list slicing (O(n²)). It is about 54× faster on 70k-line configs and produces identical output on well-formed input (differential-tested).
 
 ### Fixed
+- XPath keeps ordinary path segments before predicates in order. Predicates and wildcard segments match whole identifiers, treating only `*` as a wildcard.
 - 🐛 A table row whose last column was empty (for example an interface with no description) was taken for a wrapped first-column value and merged into the next row. Only a single-value short line is treated as wrapped now.
 - 🐛 Lines that dedent to an indent matching no open parent were silently dropped. They now attach to the nearest shallower parent.
 - 🐛 Output whose first line is indented returned an empty tree. It now parses.
