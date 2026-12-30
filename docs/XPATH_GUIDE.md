@@ -106,6 +106,8 @@ result = p.xpath('//hostname')
 
 ### Wildcards (`*`)
 
+Wildcard segments and predicates match the entire key, case-insensitively. Only `*` matches a variable-length sequence; punctuation such as dots is literal. Use an explicit trailing `*` to match a prefix.
+
 Match any key at a specific level:
 
 ```python
